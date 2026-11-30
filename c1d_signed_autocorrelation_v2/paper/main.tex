@@ -63,9 +63,10 @@ For any two cell indicators, $\mathbf{1}_{[a,a+h)} * \mathbf{1}_{[b,b+h)}$ is a 
 
 \begin{theorem}\label{thm:main}
 The signed third autocorrelation constant satisfies
-\[
-  C_{1d} \le \frac{5341326588368679863892085894007344332800}{3680372787213570889898988457884093820401} = 1.451300424491135751005305520020\ldots
-\]
+\begin{align*}
+  C_{1d} &\le \frac{5341326588368679863892085894007344332800}{3680372787213570889898988457884093820401} \\
+         &= 1.451300424491135751005305520020\ldots
+\end{align*}
 In particular, $C_{1d} \le 1.451300424491136$.
 \end{theorem}
 
@@ -148,7 +149,11 @@ Zero floating-point arithmetic enters the certification of Theorem~\ref{thm:main
   \item \texttt{verify\_c1d\_controls.py}: verifies Lemma~\ref{lem:knot} directly from the definition-level interval-overlap integral in exact Python \texttt{Fraction} arithmetic at 10 knot and off-knot points (including $m^* = 490{,}911$ and fractional offsets) on the $N = 1{,}638{,}400$ certificate, and confirms that both verifiers reject tighter claims, single-cell $+1$ tampering, zero-sum vectors, and malformed/non-integer inputs ($5.47\,\text{s}$).
 \end{enumerate}
 
-As a calibration control, both independent verifiers were executed unchanged on \cite{VH2026} (\texttt{c1d\_upper\_n819200.json.gz}, SHA-256 \texttt{d6cad1be8a0d898b...}) and reproduced its exact reduced fraction $1949516888592680059852669907037867980800 / 1343285009105095348743847474054775337361$ at $m = 244{,}112$ bit-for-bit ($2.24\,\text{s}$ C99 NTT; $1.26\,\text{s}$ FLINT).
+As a calibration control, both independent verifiers were executed unchanged on \cite{VH2026} (\texttt{c1d\_upper\_n819200.json.gz}, SHA-256 prefix \texttt{d6cad1be8a0d898b}) and reproduced its exact reduced fraction
+\[
+  \frac{1949516888592680059852669907037867980800}{1343285009105095348743847474054775337361}
+\]
+at $m = 244{,}112$ bit-for-bit ($2.24\,\text{s}$ C99 NTT; $1.26\,\text{s}$ FLINT).
 
 All artifacts are permanently archived on Zenodo (\url{https://doi.org/10.5281/zenodo.24689303}) and mirrored on GitHub at
 \begin{center}
