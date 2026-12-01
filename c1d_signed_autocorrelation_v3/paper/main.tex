@@ -1,0 +1,285 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{xurl}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+
+\title{Inverse-Square-Root Boundary Singularities and a Sub-$1.451300$ Upper Bound for the Signed Third Autocorrelation Constant}
+\author{Matt Van Horn\thanks{GitHub: \texttt{mvanhorn}. Prepared with AI assistance (Google Antigravity / Gemini). See Section~\ref{sec:disclosure}.}}
+\date{December 1, 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+The signed third autocorrelation constant $C_{1d}$ is the largest real number such that
+\[
+  \max_{t \in \mathbb{R}} \left|\int_{\mathbb{R}} f(t-x) f(x)\,dx\right|
+  \ge C_{1d} \left(\int_{-1/4}^{1/4} f(x)\,dx\right)^2
+\]
+for every real-valued function $f \in L^1(\mathbb{R})$ supported on $[-1/4, 1/4]$. We construct an explicit signed step function on $N = 13{,}107{,}200$ equal cells with exact 64-bit integer heights. This witness proves
+\begin{align*}
+  C_{1d} &\le \frac{43987396778007833583006186112391525171200}{30308969004077266164028312825900888744321} \\
+         &= 1.451299672123142774536247\ldots \le 1.451299672123143.
+\end{align*}
+This is the first certified bound below $1.451300$. It lowers our prior $N = 1{,}638{,}400$ bound \cite{VH2026b} ($1.451300424491136$) by $7.5237 \times 10^{-7}$ and lowers the bound of Kirschenman \cite{Kir2026} ($1.451304858253017$) by $5.1861 \times 10^{-6}$. Across an eightfold resolution ladder ($N = 1{,}638{,}400 \to 6{,}553{,}600 \to 13{,}107{,}200$), the normalized right-endpoint spike scales as $+486.51 \to +951.88 \to +1{,}356.26$, tracking $\sqrt{N}$ within $1.4\%$ and matching a $|1/4 - x|^{-1/2}$ boundary singularity (log-log slope $\alpha = 0.5228$, $R^2 = 0.9866$). Two independent zero-float integer verifiers that share no code check all $26{,}214{,}399$ interior knots: a standalone C99 3-prime 60-bit number-theoretic transform with Garner reconstruction and a \texttt{python-flint} (\texttt{fmpz\_poly}) checker. Exact rational off-knot integration and four adversarial rejection controls also pass.
+\end{abstract}
+
+\section{Introduction and exact discretization}
+
+Problem 6.4 of \cite{GGSWT2025}, tracked as constant $C_{1d}$ in \cite{Tao2026}, asks for the largest constant $C_{1d}$ satisfying
+\begin{equation}\label{eq:c1d}
+  \max_{t \in \mathbb{R}} |(f * f)(t)| \ge C_{1d} \left(\int_{-1/4}^{1/4} f(x)\,dx\right)^2
+\end{equation}
+over all real-valued functions $f \in L^1(\mathbb{R})$ supported on $[-1/4, 1/4]$. Unlike the nonnegative autoconvolution problem $C_{1a}$, $f$ may change sign. Matolcsi and Vinuesa \cite{MV2010} proved $C_{1d} \le 1.4993$, AlphaEvolve \cite{GGSWT2025} lowered the bound to $1.4688$, and subsequent step-function witnesses in \cite{Tao2026} lowered it to $1.4540711001$ \cite{REV2026}, $1.4513064007$ \cite{WEILL2026}, $1.4513061918499$ \cite{Can2026b}, $1.451305475292589$ \cite{VH2026}, $1.451304858253017$ \cite{Kir2026}, and $1.451300424491136$ \cite{VH2026b}.
+
+Any uniform step function with integer cell heights yields an exact rational upper bound through the finite discrete reduction below.
+
+\begin{lemma}\label{lem:knot}
+Fix an integer $N \ge 1$ and cell width $h = \frac{1}{2N}$. Let $v_0, \dots, v_{N-1} \in \mathbb{Z}$ have nonzero sum $S = \sum_{i=0}^{N-1} v_i$. Define
+\[
+  f(x) = \sum_{i=0}^{N-1} v_i\,\mathbf{1}_{[-1/4 + ih,\, -1/4 + (i+1)h)}(x).
+\]
+Then $f * f$ is continuous on $\mathbb{R}$, vanishes outside $(-1/2, 1/2)$, and is affine on every grid interval $[-1/2 + kh, -1/2 + (k+1)h]$ for $0 \le k \le 2N-1$. At each interior knot $t_m = -1/2 + (m+1)h$ ($0 \le m \le 2N-2$),
+\[
+  (f * f)(t_m) = h\, c_m, \qquad c_m = \sum_{\substack{0 \le i, j \le N-1 \\ i + j = m}} v_i v_j.
+\]
+Therefore,
+\begin{equation}\label{eq:exact}
+  C_{1d} \le \frac{\max_{t \in \mathbb{R}} |(f * f)(t)|}{\left(\int_{-1/4}^{1/4} f(x)\,dx\right)^2}
+  = \frac{2N \max_{0 \le m \le 2N-2} |c_m|}{S^2}.
+\end{equation}
+\end{lemma}
+
+\begin{proof}
+For any two cell indicators, $\mathbf{1}_{[a,a+h)} * \mathbf{1}_{[b,b+h)}$ is a continuous symmetric tent function supported on $[a+b, a+b+2h]$ with peak $h$ at $a+b+h$. Summing over $0 \le i,j \le N-1$ shows that $f * f$ is continuous, supported on $[-1/2, 1/2]$, and affine between adjacent knots, with value $h c_m$ at $t_m$. Because $y \mapsto |y|$ is convex, the maximum of $|(f*f)(t)|$ on each affine segment is attained at an endpoint. Since $(f*f)(\pm 1/2) = 0$, the global maximum is $\max_{0 \le m \le 2N-2} h |c_m|$. Dividing by $(\int f)^2 = h^2 S^2$ with $h = 1/(2N)$ gives \eqref{eq:exact}.
+\end{proof}
+
+We also note a structural barrier explaining why all known sharp witnesses are strongly asymmetric.
+
+\begin{proposition}\label{prop:even}
+If $f \in L^2([-1/4, 1/4])$ is even ($f(-x) = f(x)$ almost everywhere) with $\int_{-1/4}^{1/4} f(x)\,dx \neq 0$, then
+\[
+  \frac{\max_{t \in \mathbb{R}} |(f*f)(t)|}{\left(\int_{-1/4}^{1/4} f(x)\,dx\right)^2} \ge 2.
+\]
+\end{proposition}
+
+\begin{proof}
+Since $f(-x) = f(x)$, we have $(f*f)(0) = \int_{-1/4}^{1/4} f(-x)f(x)\,dx = \int_{-1/4}^{1/4} f(x)^2\,dx$. By Cauchy--Schwarz on $[-1/4, 1/4]$ (measure $1/2$), $\left(\int_{-1/4}^{1/4} f(x)\,dx\right)^2 \le \frac{1}{2} \int_{-1/4}^{1/4} f(x)^2\,dx = \frac{1}{2} (f*f)(0)$.
+\end{proof}
+
+\section{Main result}
+
+\begin{theorem}\label{thm:main}
+The signed third autocorrelation constant satisfies
+\begin{align*}
+  C_{1d} &\le \frac{43987396778007833583006186112391525171200}{30308969004077266164028312825900888744321} \\
+         &= 1.451299672123142774536247\ldots
+\end{align*}
+In particular, $C_{1d} \le 1.451299672123143$.
+\end{theorem}
+
+The witness is a signed 64-bit integer vector $v = (v_0, \dots, v_{N-1}) \in \mathbb{Z}^N$ with $N = 13{,}107{,}200$ equal cells ($h = 1/26{,}214{,}400$), archived as \texttt{c1d\_upper\_n13107200.i64le.gz} (SHA-256 in Table~\ref{tab:sha}). Its exact integer invariants are:
+\begin{align*}
+  \min_{0 \le i < N} v_i &= -6{,}690{,}619{,}804{,}168{,}727, \\
+  \max_{0 \le i < N} v_i &= +18{,}014{,}398{,}509{,}481{,}984 = 2^{54}, \\
+  S = \sum_{i=0}^{N-1} v_i &= 174{,}094{,}712{,}740{,}155{,}512{,}639, \\
+  \max_{0 \le m \le 2N-2} |c_m| &= +1{,}677{,}986{,}022{,}110{,}284{,}179{,}039{,}237{,}446{,}303{,}998 = c_{5036348}.
+\end{align*}
+The global maximum occurs at $m = 5{,}036{,}348$. Out of $26{,}214{,}399$ interior knots, $11{,}143{,}165$ lie within $10^{-10}$ of the maximum. An intermediate $N = 6{,}553{,}600$ witness in the same lineage also certifies
+\[
+  C_{1d} \le \frac{99224994057373974597283872638871011328}{68369732541116697634128983789909087641} = 1.451300017850754507\ldots \le 1.451300017850755
+\]
+at $m = 1{,}889{,}452$ with $5{,}873{,}683$ flat knots. Table~\ref{tab:history} summarizes the progression of upper bounds.
+
+\begin{table}[h]
+\centering
+\caption{Selected upper bounds for $C_{1d}$.}
+\label{tab:history}
+\small
+\begin{tabular}{@{}lrll@{}}
+\toprule
+Reference & Cells $N$ & Upper bound & Gain over prior row \\
+\midrule
+Matolcsi and Vinuesa (2010) \cite{MV2010} & -- & $1.4993$ & -- \\
+AlphaEvolve (2025) \cite{GGSWT2025} & -- & $1.4688$ & $-3.05 \times 10^{-2}$ \\
+Monteiro et al.\ (2026) \cite{REV2026} & $51{,}200$ & $1.4540711000681049$ & $-1.47 \times 10^{-2}$ \\
+Weill (2026) \cite{WEILL2026} & $102{,}400$ & $1.4513064006879361$ & $-2.76 \times 10^{-3}$ \\
+Canli (2026) \cite{Can2026b} & $102{,}400$ & $1.4513061918499$ & $-2.09 \times 10^{-7}$ \\
+Van Horn (2026) \cite{VH2026} & $819{,}200$ & $1.451305475292589$ & $-7.17 \times 10^{-7}$ \\
+Kirschenman (2026) \cite{Kir2026} & $1{,}638{,}400$ & $1.451304858253017$ & $-6.17 \times 10^{-7}$ \\
+Van Horn (2026) \cite{VH2026b} & $1{,}638{,}400$ & $1.451300424491136$ & $-4.43 \times 10^{-6}$ \\
+\textbf{This work (2026)} & $\mathbf{13{,}107{,}200}$ & $\mathbf{1.451299672123143}$ & $\mathbf{-7.52 \times 10^{-7}}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Boundary-layer scaling and optimization}
+
+Every optimization run in this lineage descends strictly from our earlier published certificates \cite{VH2026} and \cite{VH2026b}, using no vectors or code from \cite{Kir2026}. We minimize the two-sided LogSumExp surrogate
+\[
+  \Phi_\beta(v) = \frac{1}{\beta} \log \sum_{m=0}^{2N-2} \left(e^{\beta \tilde{c}_m} + e^{-\beta \tilde{c}_m}\right),
+  \qquad \tilde{c}_m = \frac{2N}{S^2} c_m,
+\]
+in \texttt{float64} on an NVIDIA A100 GPU using L-BFGS ($m = 16$ history pairs with Armijo backtracking) and the quantile-floored diagonal Fourier preconditioner
+\[
+  P(k) = \operatorname{clip}\!\left(
+    \frac{(|\mathcal{F}(v_{\text{base}})(k)|^2 + \alpha^2)^{-p/2}}
+         {\operatorname{mean}\!\big((|\mathcal{F}(v_{\text{base}})|^2 + \alpha^2)^{-p/2}\big)},
+    \; 0.02,\; c_{\max}
+  \right),
+\]
+with $\alpha = \alpha_0 \max_k |\mathcal{F}(v_{\text{base}})(k)| + Q_{0.15}(|\mathcal{F}(v_{\text{base}})|)$, $\alpha_0 = 0.005$, $p = 0.95$, and $c_{\max} = 280$. Because $N = 13{,}107{,}200 = 2^{19}\cdot 5^2$, the zero-padded FFT length $L = 2N = 2^{20}\cdot 5^2$ is 5-smooth. Each Golden-Zone round starts at $\beta = 1.5 \times 10^3$, steps geometrically to $\beta = 10^{12}$, and finishes with unpreconditioned L-BFGS polishing up to $\beta = 4 \times 10^{12}$.
+
+\subsection{Inverse-square-root singularity scaling}
+
+Table~\ref{tab:ladder} tracks the resolution ladder from $N = 102{,}400$ through $N = 13{,}107{,}200$. Across the eightfold jump from $N = 1{,}638{,}400$ to $N = 13{,}107{,}200$, the normalized right-endpoint cell value $R_0 = v_{N-1} / (\frac{1}{N}\sum_i v_i)$ grows from $+486.51$ to $+951.88$ ($4\times$, ratio $1.957$ vs.\ $\sqrt{4} = 2.000$) and $+1{,}356.26$ ($8\times$, ratio $2.788$ vs.\ $\sqrt{8} = 2.828$). Direct log-log regression of $|f(1/4 - \varepsilon)| \approx C \varepsilon^{-\alpha}$ on the certified $N = 13{,}107{,}200$ witness yields $\alpha = 0.5228$ ($R^2 = 0.9866$) on cells $[2, 128]$ ($\varepsilon \in [9.5 \times 10^{-8}, 4.9 \times 10^{-6}]$) and $\alpha = 0.5750$ ($R^2 = 0.9923$) on cells $[1, 32]$. On the left boundary $x \to -1/4^+$, the outer cell grows to $+915.10$ with an adjacent negative lobe deepening to $-503.72$ and log-log slope $\alpha = 0.3524$ ($R^2 = 0.9602$) on $[1, 32]$. This behavior matches a near-critical $L^2$-borderline boundary singularity $f(x) \sim (1/4 - x)^{-1/2}$: any exponent $\alpha < 1/2$ lies strictly inside $L^2([-1/4, 1/4])$, whereas $\alpha \ge 1/2$ sits at the exact $L^2$ threshold where $(f*f)(t)$ remains bounded in $L^\infty$ near $t = \pm 1/2$.
+
+\begin{table}[h]
+\centering
+\caption{Resolution ladder and boundary-peak amplitudes (normalized to $\frac{1}{N}\sum_i v_i = 1$).}
+\label{tab:ladder}
+\small
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Schedule & $N$ & Upper bound $C_{1d}$ & $\min(v)$ & $\max(v)$ & Flat knots ($\le 10^{-10}$) \\
+\midrule
+High-$\beta$ \cite{VH2026} & $102{,}400$ & $1.451306186952053$ & $-47.41$ & $+196.11$ & $97{,}153$ \\
+High-$\beta$ \cite{VH2026} & $819{,}200$ & $1.451305475292589$ & $-47.61$ & $+201.32$ & $735{,}626$ \\
+Low-$\beta$ v2 & $204{,}800$ & $1.451303904804425$ & $-61.36$ & $+216.31$ & $196{,}721$ \\
+Low-$\beta$ v2 & $409{,}600$ & $1.451302886575000$ & $-79.74$ & $+235.56$ & $387{,}792$ \\
+Low-$\beta$ v2 & $819{,}200$ & $1.451301111519320$ & $-137.95$ & $+335.86$ & $768{,}819$ \\
+Low-$\beta$ v2 \cite{VH2026b} & $1{,}638{,}400$ & $1.451300424491136$ & $-197.06$ & $+486.51$ & $1{,}508{,}177$ \\
+Low-$\beta$ v3 (4x) & $6{,}553{,}600$ & $1.451300017850755$ & $-357.11$ & $+951.88$ & $5{,}873{,}683$ \\
+\textbf{Low-$\beta$ v3 (8x)} & $\mathbf{13{,}107{,}200}$ & $\mathbf{1.451299672123143}$ & $\mathbf{-503.72}$ & $\mathbf{+1{,}356.26}$ & $\mathbf{11{,}143{,}165}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Graded-mesh and cold-start controls}
+
+We tested two structural hypotheses before scaling the full uniform grid to $N = 13{,}107{,}200$:
+\begin{enumerate}
+  \item \emph{Dyadic graded mesh.} Refining only the outer $3.5\%$ boundary layers by $8\times$ ($M = 1{,}916{,}928$ degrees of freedom embedded into an effective $N_{\text{eff}} = 13{,}107{,}200$ grid) with an exact self-adjoint Fourier preconditioner stalled at $1.451300424490995$ at $\beta = 5 \times 10^3, c_{\max} = 140$. Global interior-boundary mass coupling across the equioscillating plateau requires full-domain uniform refinement combined with $\beta = 1.5 \times 10^3$ and $c_{\max} = 280$.
+  \item \emph{Cold-start global basin search.} Across $224$ independent random, Chebyshev, asymmetric spike, and multi-harmonic initializations ($128$ batched Adam runs plus $96$ smooth coarse-to-fine exact L-BFGS runs up to $N = 32{,}768$), the best cold-start basin reached $1.457700039$, confirming that the $1.4513$ asymmetric basin is deeply isolated from generic initial states.
+\end{enumerate}
+
+\section{Exact integer verification and artifact archive}
+
+No floating-point arithmetic enters the proof of Theorem~\ref{thm:main}. Because $2N - 1 = 26{,}214{,}399 < 2^{25}$, the exact same 3-prime 60-bit NTT architecture from \cite{VH2026b} certifies $N = 13{,}107{,}200$ without modification.
+
+\begin{lemma}[NTT/CRT dynamic range]\label{lem:crt}
+Consider the three 60-bit primes
+\[
+  p_1 = 1152921504204193793, \qquad
+  p_2 = 1152921503432441857, \qquad
+  p_3 = 1152921501620502529,
+\]
+each satisfying $p_r \equiv 1 \pmod{2^{25}}$, with primitive roots $g_1 = 3$, $g_2 = 5$, and $g_3 = 7$. For any vector $v \in \mathbb{Z}^N$ with $N \le 2^{24}$ and $\max_i |v_i| \le 2^{54}$, every discrete autoconvolution coefficient satisfies
+\[
+  |c_m| \le N (\max_i |v_i|)^2 \le 2^{132} < \frac{1}{2} p_1 p_2 p_3 \approx 7.66 \times 10^{53} > 2^{178}.
+\]
+Thus Garner's mixed-radix Chinese Remainder Theorem reconstructs every signed integer $c_m$ uniquely without overflow.
+\end{lemma}
+
+\begin{proof}
+Each prime satisfies $p_r > 2^{59.99999999}$, so $p_1 p_2 p_3 > 2^{179.99999997}$ and $\frac{1}{2} p_1 p_2 p_3 > 2^{178.99999997} > 2^{178}$. Because the cyclic transform length $L = 2^{\lceil \log_2(2N-1)\rceil} \le 2^{25}$ divides $p_r - 1$, each prime admits a primitive $L$-th root of unity. By the triangle inequality, $|c_m| \le \sum_{i+j=m} |v_i||v_j| \le N (\max_i |v_i|)^2 \le 2^{24} \cdot 2^{108} = 2^{132} \ll \frac{1}{2} p_1 p_2 p_3$. The centered residue in $(-p_1 p_2 p_3 / 2, p_1 p_2 p_3 / 2)$ therefore equals $c_m$ exactly.
+\end{proof}
+
+Three verification scripts check the $N = 13{,}107{,}200$ certificate:
+\begin{enumerate}
+  \item \texttt{verify\_c1d\_ntt.c} (standalone C99, zero external libraries): computes exact length-$2^{25}$ cyclic autoconvolutions modulo $p_1, p_2, p_3$, reconstructs every signed 192-bit integer $c_m$ via Garner's algorithm, scans all $26{,}214{,}399$ knots, and sums $c_{5036348}$ directly in $O(N)$ 128-bit integer arithmetic ($141.9\,\text{s}$ on Apple Silicon).
+  \item \texttt{verify\_c1d\_flint.py} (\texttt{python-flint} \texttt{fmpz\_poly}): squares $P_v(x) = \sum_{i=0}^{N-1} v_i x^i$ in FLINT, checks $P_v(r)^2 \equiv P_c(r) \pmod{2^{61}-1}$ at four test points, scans all $26{,}214{,}399$ knots, recomputes $c_{5036348}$ directly in Python \texttt{int}, counts flat knots by exact cross-multiplication, and checks the reduced \texttt{Fraction} and SHA-256 against the metadata JSON ($44.5\,\text{s}$).
+  \item \texttt{verify\_c1d\_controls.py}: evaluates the overlap integral $\int_{-1/4}^{1/4} f(t-x)f(x)\,dx$ in exact Python \texttt{Fraction} arithmetic at 10 knot and off-knot points (including $m^* = 5{,}036{,}348$ and fractional offsets) and confirms that both verifiers reject tighter claims, single-cell $+1$ tampering, zero-sum vectors, and malformed inputs.
+\end{enumerate}
+
+All artifacts are archived at
+\begin{center}
+\small\url{https://github.com/mvanhorn/beat-alphaevolve/tree/main/c1d_signed_autocorrelation_v3}
+\end{center}
+with the SHA-256 checksums listed in Table~\ref{tab:sha}.
+
+\begin{table}[h]
+\centering
+\caption{Artifact SHA-256 checksums for $N = 13{,}107{,}200$.}
+\label{tab:sha}
+\footnotesize
+\begin{tabular}{@{}ll@{}}
+\toprule
+File & SHA-256 \\
+\midrule
+\texttt{c1d\_upper\_n13107200.i64le.gz} & \texttt{4755995238bf9fe8a150c5b1962fd314b751ba288b1e4ec0febe8f3757ce86c0} \\
+\texttt{c1d\_upper\_n13107200\_meta.json} & \texttt{18c3ccdc784a50c8a225a846208b6fc574e220079a82e0206afa80543a3245a2} \\
+\texttt{verify\_c1d\_ntt.c} & \texttt{5cc82cadf0bc7a836f4e8500d11ecea91ea4502a1ba6763c1582811f1ed2b802} \\
+\texttt{verify\_c1d\_flint.py} & \texttt{a41c4576db89e14c36225cf1b97de28f40d56d680d892494453857753e486370} \\
+\texttt{verify\_c1d\_controls.py} & \texttt{c84d2fc25752be7081e0464c35256b73479ab5e17bfd5489a22c4677bb1294f8} \\
+\texttt{gpu\_c1d\_unif\_6m5.py} & \texttt{67af3c3b686f02404d792823210fc8afb666d1a07e042958be8d5e29a6b581fa} \\
+\texttt{gpu\_c1d\_unif\_13m.py} & \texttt{b71b116ec4ffbcfb01ae5c153c0a7344024b41afc0d5c0275005be645aece691} \\
+\texttt{gpu\_c1d\_unif\_13m\_r34.py} & \texttt{5b8f6c52b8912f926f59d25b7ec93264d9fe79fa0513da7eaa6ef9f866024f35} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Disclosure of AI assistance}\label{sec:disclosure}
+
+Matt Van Horn (\texttt{mvanhorn}) directed this work, checked the verification outputs, and takes responsibility for the submission. AI tools (Google Antigravity / Gemini) assisted in writing the GPU optimizers, exact C99 NTT and \texttt{python-flint} verifiers, controls, and manuscript text. The search descended strictly from our own prior certificates \cite{VH2026} and \cite{VH2026b}. We did not read, load, or run any external certificate, optimizer, or verifier from \cite{Kir2026}.
+
+\begin{thebibliography}{10}
+
+\bibitem{MV2010}
+M.~Matolcsi and C.~Vinuesa,
+\emph{Improved bounds on the supremum of autoconvolutions},
+J.\ Math.\ Anal.\ Appl.\ \textbf{372} (2010), no.~2, 439--447.
+
+\bibitem{GGSWT2025}
+B.~Georgiev, J.~G\'omez-Serrano, T.~Tao, and A.~Z.~Wagner,
+\emph{Mathematical exploration and discovery at scale},
+arXiv:2511.02864 (2025).
+
+\bibitem{Tao2026}
+T.~Tao et al.,
+\emph{Optimization Constants in Mathematics},
+GitHub repository,\\
+\url{https://github.com/teorth/optimizationproblems} (2026), constant \texttt{1d}.
+
+\bibitem{REV2026}
+M.~Monteiro, A.~Anache, M.-F.~Delort, and T.~Verny,
+\emph{A $51200$-cell step-function upper bound for the signed third autocorrelation constant},
+recorded in \cite{Tao2026}, constant \texttt{1d} (2026).
+
+\bibitem{WEILL2026}
+C.~Weill,
+\emph{Step-function certificate for the signed third autocorrelation inequality ($102400$ cells)},
+recorded in \cite{Tao2026}, constant \texttt{1d} (2026).
+
+\bibitem{Can2026b}
+A.~Canli,
+\emph{Step-function certificate for the signed third autocorrelation inequality ($102400$ cells)},
+\url{https://github.com/arhancanli/quantavane-replays/tree/4f637d40bc8d42748db3f00070587aec82d38ffd/improvements/c1d} (2026).
+
+\bibitem{VH2026}
+M.~Van Horn,
+\emph{An Improved Upper Bound for the Signed Third Autocorrelation Constant ($819{,}200$ cells)},
+Zenodo (26 Nov 2026), \url{https://doi.org/10.5281/zenodo.24573271}.
+
+\bibitem{Kir2026}
+W.~Kirschenman,
+\emph{Certified upper bounds on the signed third autoconvolution constant},
+self-archived certificate and verifiers (26 Nov 2026),
+\url{https://github.com/willk30/optimization-certificates/tree/c1ead4cfdde623a57d3a60f8b8abe56337095927/c1d-upper}.
+
+\bibitem{VH2026b}
+M.~Van Horn,
+\emph{Boundary Singularities and an Improved Upper Bound for the Signed Third Autocorrelation Constant ($1{,}638{,}400$ cells)},
+Zenodo (30 Nov 2026), \url{https://doi.org/10.5281/zenodo.24689303}.
+
+\end{thebibliography}
+
+\end{document}

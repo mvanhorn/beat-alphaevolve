@@ -198,13 +198,13 @@ Consider the three 60-bit primes
 \]
 each satisfying $p_r \equiv 1 \pmod{2^{25}}$, with primitive roots $g_1 = 3$, $g_2 = 5$, and $g_3 = 7$. For any vector $v \in \mathbb{Z}^N$ with $N \le 2^{24}$ and $\max_i |v_i| \le 2^{54}$, every discrete autoconvolution coefficient satisfies
 \[
-  |c_m| \le N (\max_i |v_i|)^2 \le 2^{132} < \frac{1}{2} p_1 p_2 p_3 \approx 7.66 \times 10^{53} > 2^{179}.
+  |c_m| \le N (\max_i |v_i|)^2 \le 2^{132} < \frac{1}{2} p_1 p_2 p_3 \approx 7.66 \times 10^{53} > 2^{178}.
 \]
 Thus Garner's mixed-radix Chinese Remainder Theorem reconstructs every signed integer $c_m$ uniquely without overflow.
 \end{lemma}
 
 \begin{proof}
-Each prime satisfies $p_r > 2^{59.999999999}$, so $p_1 p_2 p_3 > 2^{179.999}$. Because the cyclic transform length $L = 2^{\lceil \log_2(2N-1)\rceil} \le 2^{25}$ divides $p_r - 1$, each prime admits a primitive $L$-th root of unity. By the triangle inequality, $|c_m| \le \sum_{i+j=m} |v_i||v_j| \le N (\max_i |v_i|)^2 \le 2^{24} \cdot 2^{108} = 2^{132} \ll \frac{1}{2} p_1 p_2 p_3$. The centered residue in $(-p_1 p_2 p_3 / 2, p_1 p_2 p_3 / 2)$ therefore equals $c_m$ exactly.
+Each prime satisfies $p_r > 2^{59.99999999}$, so $p_1 p_2 p_3 > 2^{179.99999997}$ and $\frac{1}{2} p_1 p_2 p_3 > 2^{178.99999997} > 2^{178}$. Because the cyclic transform length $L = 2^{\lceil \log_2(2N-1)\rceil} \le 2^{25}$ divides $p_r - 1$, each prime admits a primitive $L$-th root of unity. By the triangle inequality, $|c_m| \le \sum_{i+j=m} |v_i||v_j| \le N (\max_i |v_i|)^2 \le 2^{24} \cdot 2^{108} = 2^{132} \ll \frac{1}{2} p_1 p_2 p_3$. The centered residue in $(-p_1 p_2 p_3 / 2, p_1 p_2 p_3 / 2)$ therefore equals $c_m$ exactly.
 \end{proof}
 
 Three verification scripts check the certificate:
